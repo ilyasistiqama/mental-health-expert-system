@@ -1,7 +1,7 @@
 // Penyimpanan progres dan sinkronisasi antar-tab, terpisah dari algoritma.
 import { KNOWLEDGE_VERSION, DURATION_OPTIONS, SYMPTOMS, CONDITIONS } from "./knowledgeBase.js";
 import { DURATION_PREFIX, isDeferredAnswer } from "./consultationSession.js";
-import { read, migrateLegacyStorage, remove, write } from "./storage.js";
+import { read, readOrThrow, migrateLegacyStorage, remove, write } from "./storage.js";
 
 import { decodeStoredSession, encodeStoredSession } from "./sessionCompatibility.js";
 
@@ -53,7 +53,14 @@ export async function loadProgress() {
 
 // membaca ulang dari IndexedDB, misalnya saat tab kembali aktif atau tab lain mengubah progres
 export async function reloadSession(method) {
-    const current = await read(SESSION_KEY + '.' + method);
+    let current;
+    try {
+        current = await readOrThrow(SESSION_KEY + '.' + method);
+    } catch (e) {
+        // penyimpanan sedang tidak bisa dibaca: pertahankan progres yang ada di memori
+        console.warn("Progres gagal dibaca", e);
+        return getSavedSession(method);
+    }
     const legacy = current === undefined ? await read(LEGACY_SESSION_KEY + '.' + method) : undefined;
     const session = decodeStoredSession(current ?? legacy);
     if (session && session.knowledgeVersion !== KNOWLEDGE_VERSION) {
@@ -80,7 +87,9 @@ function notifyOtherTabs(method) {
 // progres baru disimpan setelah pengguna menjawab minimal satu pertanyaan
 export function saveSession(session) {
     if (session.order.length === 0) {
-        if (sessionCache[session.method] !== null) deleteSession(session.method);
+        // baru membuka topik lain belum berarti progres topik sebelumnya dibuang
+        const saved = sessionCache[session.method];
+        if (saved && saved.target === session.target) deleteSession(session.method);
         return;
     }
     if (areSessionsEqual(sessionCache[session.method], session)) return;

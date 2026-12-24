@@ -345,10 +345,10 @@ Objek ini tidak pernah diserialisasi ke penyimpanan. Lihat [data-and-privacy.md]
 | `listAnswers(session)` | Jawaban siap tampil untuk UI. |
 | `getDurationQuestion(code)` | Kalimat pertanyaan durasi. |
 | `loadProgress()` | Migrasi data lama dan memuat sesi tersimpan. |
-| `reloadSession(method)` | Membaca ulang sesi dari IndexedDB. |
+| `reloadSession(method)` | Membaca ulang sesi dari IndexedDB; jika gagal dibaca, sesi di memori dipertahankan. |
 | `getSavedSession(method)` | Mengambil sesi dari cache memori. |
 | `areSessionsEqual(a, b)` | Membandingkan sesi untuk sinkronisasi UI. |
-| `saveSession(session)` / `deleteSession(method)` | Menulis/menghapus progres. |
+| `saveSession(session)` / `deleteSession(method)` | Menulis/menghapus progres. Sesi tanpa jawaban hanya menghapus progres topik yang sama. |
 | `onSessionChange(fn)` | Berlangganan perubahan sesi dari tab lain. |
 | `createResult(session, conclusion)` | Menyusun objek hasil di memori. |
 | `getMethodName()`, `getMethodRoute()` | Nama awam dan URL metode. |

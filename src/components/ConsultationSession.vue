@@ -8,7 +8,7 @@ import { SYMPTOMS, DURATION_OPTIONS } from "@/lib/knowledgeBase";
 import { wasProgressReset, getSavedSession, onSessionChange, deleteSession, reloadSession, areSessionsEqual, saveSession } from "@/lib/consultationProgress";
 import { undoAnswer, listAnswers, answerQuestion, getNextStep, createSession } from "@/lib/consultationSession";
 import { createResult } from "@/lib/consultationResult";
-import { confirmAction } from "@/lib/dialog";
+import { activeDialog, confirmAction } from "@/lib/dialog";
 import { MINOR_PARAGRAPHS, MINOR_TITLE } from "@/lib/supportMessages";
 import ReferenceLink from "@/components/ReferenceLink.vue";
 
@@ -123,7 +123,9 @@ async function synchronize() {
     const savedSession = await reloadSession(props.method);
     progressWasReset.value = wasProgressReset(props.method);
     if (savedSession?.target !== props.target && savedSession) return;
-    const latestSession = resumeOrCreate(savedSession);
+    // belum ada jawaban di mana pun: pertahankan pilihan usia dan urutan pertanyaan yang sedang tampil
+    if (!savedSession && session.value.order.length === 0) return;
+    const latestSession = savedSession ?? { ...createSession(props.method, props.target), ageGroup: session.value.ageGroup };
     if (!areSessionsEqual(latestSession, session.value)) session.value = latestSession;
     // konsultasi sudah dimulai di tab lain, petunjuk tidak perlu ditampilkan lagi
     if (latestSession.order.length > 0) ready.value = true;
@@ -135,6 +137,8 @@ function onVisibility() {
 
 function onKeydown(e) {
     if (!ready.value || showCrisisPanel.value || showMinorNotice.value || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+    // dialog konfirmasi terbuka atau pilihan bahasa sedang dipakai: tombol itu bukan jawaban
+    if (activeDialog.value || e.target?.closest?.("select, input, textarea")) return;
     const key = e.key.toLowerCase();
     if (step.value.kind === "symptom") {
         if (key === "y") selectAnswer(true);

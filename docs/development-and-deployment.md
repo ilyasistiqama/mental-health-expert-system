@@ -205,6 +205,7 @@ Langkah yang disarankan:
 
 - [ ] Progres tersimpan setelah jawaban pertama dan bisa dilanjutkan setelah reload.
 - [ ] Dua tab tetap sinkron; progres tidak tertimpa.
+- [ ] Membuka topik lain lalu kembali tanpa menjawab tidak menghapus progres topik sebelumnya.
 - [ ] "Mulai ulang" menghapus jawaban dan mengacak ulang urutan.
 - [ ] "Hapus jawaban saya" menghapus progres dan keluar ke `/konsultasi`.
 - [ ] Progres terhapus setelah hasil keluar.

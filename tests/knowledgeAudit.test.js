@@ -84,3 +84,82 @@ test('Progres lama dihapus dengan alasan reset; tulisan tab lama tidak menimpa p
         else globalThis.indexedDB = previous;
     }
 });
+
+// IndexedDB tiruan: setiap open() membuat koneksi baru di atas data yang sama
+function fakeIndexedDB() {
+    const values = new Map();
+    const state = { opened: 0, blocked: false };
+    const connect = () => {
+        const connection = { closed: false, transaction() {
+            if (connection.closed || state.blocked) throw new DOMException('The database connection is closing.', 'InvalidStateError');
+            const transaction = { objectStore: () => ({
+                get: key => ({ result: structuredClone(values.get(key)) }),
+                put: (value, key) => { values.set(key, structuredClone(value)); return {}; },
+                delete: key => { values.delete(key); return {}; }
+            }) };
+            queueMicrotask(() => transaction.oncomplete?.());
+            return transaction;
+        } };
+        state.connection = connection;
+        state.opened++;
+        return connection;
+    };
+    return { values, state, open() {
+        const request = { result: connect() };
+        queueMicrotask(() => request.onsuccess?.());
+        return request;
+    } };
+}
+
+async function withIndexedDB(run) {
+    const previous = globalThis.indexedDB;
+    const fake = fakeIndexedDB();
+    globalThis.indexedDB = fake;
+    const warn = console.warn;
+    console.warn = () => {};
+    try {
+        assert.ok(await initializeStorage());
+        await run(fake);
+    } finally {
+        console.warn = warn;
+        if (previous === undefined) delete globalThis.indexedDB;
+        else globalThis.indexedDB = previous;
+    }
+}
+
+const settle = () => new Promise(resolve => setTimeout(resolve, 0));
+const answered = target => ({ ...createSession('backward', target), order: ['G11'], facts: { G11: true } });
+
+test('Koneksi IndexedDB yang diputus browser dibuka ulang; jawaban berikutnya tetap tersimpan', () => withIndexedDB(async ({ values, state }) => {
+    const session = answered('P1');
+    state.connection.closed = true;
+    saveSession(session);
+    await settle();
+    assert.equal(state.opened, 2);
+    assert.ok(values.has('sispak.sesi.' + KNOWLEDGE_VERSION + '.backward'));
+    state.connection.closed = true;
+    assert.deepEqual((await reloadSession('backward')).facts, { G11: true });
+}));
+
+test('Penyimpanan yang sedang tidak bisa dibaca tidak menghapus progres di memori', () => withIndexedDB(async ({ state }) => {
+    saveSession(answered('P1'));
+    await settle();
+    state.blocked = true;
+    assert.deepEqual((await reloadSession('backward'))?.facts, { G11: true });
+    assert.deepEqual(getSavedSession('backward')?.facts, { G11: true });
+}));
+
+test('Membuka topik lain tanpa menjawab tidak menghapus progres topik sebelumnya', () => withIndexedDB(async ({ values }) => {
+    const key = 'sispak.sesi.' + KNOWLEDGE_VERSION + '.backward';
+    saveSession(answered('P1'));
+    await settle();
+    saveSession(createSession('backward', 'P2'));
+    await settle();
+    assert.equal(getSavedSession('backward')?.target, 'P1');
+    assert.ok(values.has(key));
+    // semua jawaban topik itu sendiri dibatalkan: progresnya memang dihapus
+    saveSession(createSession('backward', 'P1'));
+    await settle();
+    assert.equal(getSavedSession('backward'), null);
+    assert.equal(values.has(key), false);
+}));

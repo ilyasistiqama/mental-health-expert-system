@@ -11,9 +11,9 @@ Jawaban dan hasil tidak dikirim ke server, tidak dimasukkan ke cache service wor
 
 ## Progres
 
-`storage.js` membuka IndexedDB dan menguji akses tulis/hapus sebelum aplikasi dimulai. Transaksi meminta `durability: "strict"`. Jika penyimpanan tidak dapat digunakan, pengguna mendapat petunjuk mengaktifkannya.
+`storage.js` membuka IndexedDB dan menguji akses tulis/hapus sebelum aplikasi dimulai. Transaksi meminta `durability: "strict"`. Jika penyimpanan tidak dapat digunakan, pengguna mendapat petunjuk mengaktifkannya. Koneksi yang diputus browser (tab lama di latar belakang pada HP) dibuka ulang sekali secara otomatis.
 
-`consultationProgress.js` menyimpan salinan sesi dan memakai BroadcastChannel untuk memberi tahu tab lain. `visibilitychange` serta `pageshow` memicu pembacaan ulang progres. `sessionCompatibility.js` mengonversi field dan penanda durasi lama ke penamaan internal English, untuk normalisasi bentuk. Kompatibilitas makna tetap mensyaratkan `knowledgeVersion` yang sama.
+`consultationProgress.js` menyimpan salinan sesi dan memakai BroadcastChannel untuk memberi tahu tab lain. `visibilitychange` serta `pageshow` memicu pembacaan ulang progres; jika pembacaan gagal, progres di memori tetap dipakai. Membuka topik lain tidak menghapus progres topik sebelumnya: progres baru diganti setelah ada jawaban di topik itu. `sessionCompatibility.js` mengonversi field dan penanda durasi lama ke penamaan internal English, untuk normalisasi bentuk. Kompatibilitas makna tetap mensyaratkan `knowledgeVersion` yang sama.
 
 `migrateLegacyStorage()` memindahkan progres localStorage versi lama dan menghapus kunci riwayat lama `sispak.riwayat`.
 

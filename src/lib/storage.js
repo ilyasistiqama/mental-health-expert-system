@@ -18,7 +18,21 @@ function openDatabase() {
     });
 }
 
-function runTransaction(mode, operation) {
+// Browser HP bisa memutus koneksi saat tab lama di latar belakang. Tanpa dibuka ulang, semua
+// operasi berikutnya gagal dan jawaban baru tidak tersimpan sampai halaman dimuat ulang.
+const LOST_CONNECTION = ["InvalidStateError", "UnknownError"];
+
+async function runTransaction(mode, operation) {
+    try {
+        return await attemptTransaction(mode, operation);
+    } catch (e) {
+        if (!LOST_CONNECTION.includes(e?.name)) throw e;
+        db = await openDatabase();
+        return attemptTransaction(mode, operation);
+    }
+}
+
+function attemptTransaction(mode, operation) {
     return new Promise((ok, reject) => {
         const tx = db.transaction(STORE, mode, { durability: "strict" });
         const result = operation(tx.objectStore(STORE));
@@ -41,8 +55,13 @@ export async function initializeStorage() {
     }
 }
 
+// melempar error jika gagal, agar "gagal dibaca" tidak dianggap sama dengan "tidak ada data"
+export function readOrThrow(key) {
+    return runTransaction("readonly", (store) => store.get(key));
+}
+
 export function read(key) {
-    return runTransaction("readonly", (store) => store.get(key)).catch(() => undefined);
+    return readOrThrow(key).catch(() => undefined);
 }
 
 export function write(key, value) {

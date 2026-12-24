@@ -226,12 +226,12 @@ Perilaku tambahan:
 | Salah satu JSON gagal dimuat | Halaman galat "Basis pengetahuan gagal dimuat" dengan tombol muat ulang. |
 | Data JSON tidak konsisten | Peringatan di console browser; entri tidak valid dibuang, aplikasi tetap berjalan. |
 | Service worker gagal didaftarkan | Peringatan di console; aplikasi tetap berjalan tanpa mode offline. |
-| Progres gagal disimpan | Peringatan di console; konsultasi tetap berjalan di memori. |
+| Progres gagal disimpan atau dibaca | Koneksi dibuka ulang sekali; jika tetap gagal, peringatan di console dan konsultasi berjalan di memori. |
 
 ## 9. Batasan arsitektur
 
-- Tidak ada test otomatis, lint, atau pemeriksaan tipe. Validasi masih manual dan lewat peringatan
-  console.
+- Tes otomatis (`npm test`) hanya mencakup mesin inferensi, data, dan penyimpanan progres. Tidak ada
+  tes antarmuka, lint, atau pemeriksaan tipe, dan workflow deploy tidak menjalankan tes.
 - Basis pengetahuan adalah objek global yang dapat berubah; tidak ada immutability atau skema
   runtime formal.
 - Hasil konsultasi sengaja tidak dapat di-refresh. Reload halaman hasil akan menghapusnya.
